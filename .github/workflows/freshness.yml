@@ -1,0 +1,26 @@
+name: Content freshness
+
+on:
+  # Catch dead links in pull requests that touch skills.
+  pull_request:
+    branches: [main]
+    paths:
+      - 'skills/**'
+  # Weekly link sweep, Mondays 06:00 UTC.
+  schedule:
+    - cron: '0 6 * * 1'
+  # Allow manual runs from the Actions tab.
+  workflow_dispatch:
+
+# NOTE: requires a GitHub Actions runner with outbound internet access to SAP docs.
+# On restricted GitHub Enterprise, run locally instead:
+#   bash tests/check-links.sh
+
+jobs:
+  dead-links:
+    name: Dead SAP doc-link check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check SAP documentation links resolve
+        run: bash tests/check-links.sh

@@ -1,0 +1,12 @@
+# CODEOWNERS — SkillOverflow
+# Daniel Krompaß is required reviewer for all changes.
+# GitHub automatically requests review on every PR.
+# See: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+# Everything requires review
+*                    @DanKromp
+
+# Core infrastructure — double protection
+setup.sh             @DanKromp
+instructions/        @DanKromp
+.github/             @DanKromp

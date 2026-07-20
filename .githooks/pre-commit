@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# SkillOverflow pre-commit hook
+# Prevents commits with failed smoke tests or invalid skill frontmatter
+#
+# Install via:
+#   git config core.hooksPath .githooks
+#   chmod +x .githooks/pre-commit
+
+set -e
+
+echo "🔍 SkillOverflow pre-commit hook — running validation..."
+echo ""
+
+# Run smoke test — check for a NON-ZERO failed count (not just the word "failed",
+# which always appears in the "0 failed" summary line).
+smoke_output=$(bash tests/smoke-test.sh . 2>&1)
+echo "$smoke_output" | tail -3
+if echo "$smoke_output" | grep -qE '[1-9][0-9]* failed'; then
+  echo ""
+  echo "❌ Smoke test reported failures. Fix the errors above before committing."
+  exit 1
+fi
+
+# Check for stray editor backup files
+if git diff --cached --name-only | grep -qE '\.(swp|swo|~)$'; then
+  echo "❌ Commit contains editor backup files. Remove them before committing."
+  exit 1
+fi
+
+# Check ONLY for hardcoded credential VALUES, not the words themselves.
+# Skills legitimately discuss "password", "token", "secret" as SAP concepts,
+# so we look for assignment patterns with a real-looking value instead.
+if git diff --cached -U0 | grep -E '^\+' | \
+   grep -iE '(password|secret|client_?secret|api_?key|private_?key|auth_?token)["'"'"']?\s*[:=]\s*["'"'"'][A-Za-z0-9/_+-]{8,}' | \
+   grep -viE '(YOUR_|<[^>]+>|\.\.\.|example|placeholder|xxxx|\{\{)'; then
+  echo "❌ Commit appears to contain a hardcoded credential value. Remove before committing."
+  exit 1
+fi
+
+echo ""
+echo "✅ All pre-commit checks passed!"
+echo ""

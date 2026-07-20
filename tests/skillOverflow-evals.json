@@ -1,0 +1,602 @@
+{
+  "skill_suite": "SkillOverflow",
+  "version": "2.0",
+  "description": "Eval test cases for all skills. Each eval has a realistic prompt and assertions to check the output against.",
+  "evals": [
+    {
+      "id": 1,
+      "skill": "cds-modeling",
+      "name": "supplier-entity-with-composition",
+      "prompt": "Add a Suppliers entity to our procurement CAP app. Suppliers have a name, country, VAT number, a rating from 1 to 5, and can have many Contracts. Contracts have a start date, end date, value, and currency.",
+      "assertions": [
+        "Uses cuid aspect on Suppliers (not manual key ID : UUID)",
+        "Uses managed aspect on Suppliers for audit fields",
+        "Uses Composition of many Contracts on suppliers.contracts",
+        "Uses Country reuse type from @sap/cds/common for country field",
+        "Uses Currency reuse type from @sap/cds/common for currency field",
+        "Rating field uses an enum or Integer with appropriate bounds",
+        "Does NOT define createdAt or modifiedAt manually",
+        "String fields have a length specified (e.g. String(100))"
+      ]
+    },
+    {
+      "id": 2,
+      "skill": "service-handlers",
+      "name": "after-read-enrichment-no-n+1",
+      "prompt": "Write a Node.js handler for our OrderService. After reading Orders, enrich each order with the customer's credit limit from our CreditService. Make it efficient.",
+      "assertions": [
+        "Uses class-based handler (extends cds.ApplicationService)",
+        "Calls return super.init() at the end of init()",
+        "Connects to CreditService once in init(), stored as this.creditSvc",
+        "Uses a single batched query to CreditService (not one per order)",
+        "Uses .columns() projection on the SELECT \u2014 does not SELECT *",
+        "Registered with this.after('READ', Orders, ...)"
+      ]
+    },
+    {
+      "id": 3,
+      "skill": "error-handling",
+      "name": "business-rule-rejection-with-target",
+      "prompt": "In our InvoiceService, reject an invoice submission if the amount is negative or zero, and if the dueDate is in the past. Show field-level validation errors for Fiori.",
+      "assertions": [
+        "Uses req.error() for accumulating multiple field errors (not req.reject for each)",
+        "Calls req.reject() at the end to throw all accumulated errors",
+        "Includes a target field name (e.g. target: 'amount') for Fiori inline display",
+        "Uses a meaningful HTTP status code (400 or 422, not 500)",
+        "Uses an i18n key string (not a hardcoded English message)",
+        "Does NOT expose stack traces to the client"
+      ]
+    },
+    {
+      "id": 4,
+      "skill": "security-auth",
+      "name": "role-based-crud-restrictions",
+      "prompt": "Secure our ExpenseService so that: everyone authenticated can read, only 'expense-submitter' can create, only 'expense-approver' can update, and only 'admin' can delete. Also, submitters can only update their own records.",
+      "assertions": [
+        "Service has @requires: 'authenticated-user'",
+        "Uses @restrict annotation on the entity, not just the service",
+        "READ grant includes all three roles",
+        "UPDATE grant for expense-submitter includes where: 'createdBy = $user'",
+        "DELETE grant is restricted to 'admin' only",
+        "Mentions xs-security.json scopes matching the role names"
+      ]
+    },
+    {
+      "id": 5,
+      "skill": "btp-deployment",
+      "name": "full-stack-mta-yaml",
+      "prompt": "Generate a complete mta.yaml for our CAP app 'travel-expenses'. It needs HANA Cloud, XSUAA authentication, Destination Service, and an HTML5 app router.",
+      "assertions": [
+        "Has a nodejs module for the CAP backend",
+        "Has a separate hdb module for HANA deployment (type: hdb)",
+        "Has an approuter.nodejs module for the frontend",
+        "HANA resource uses com.sap.xs.hdi-container or service-manager",
+        "XSUAA resource has path: ./xs-security.json",
+        "Backend module provides srv-api with srv-url property",
+        "Approuter requires srv-api and sets forwardAuthToken: true",
+        "Does NOT hardcode credentials"
+      ]
+    },
+    {
+      "id": 6,
+      "skill": "testing",
+      "name": "integration-test-with-auth",
+      "prompt": "Write integration tests for our CatalogService using cds.test. Test that: a viewer can read products, an editor can create products, and a viewer cannot create products (should get 403).",
+      "assertions": [
+        "Imports and uses cds.test('.')",
+        "Uses .as('username') for authenticated requests",
+        "Tests a 403 response for unauthorized CREATE attempt",
+        "Uses expect() or chai assertions (not console.log checks)",
+        "jest.config.js or package.json sets testTimeout >= 30000",
+        "Uses --forceExit in test script or mentions it"
+      ]
+    },
+    {
+      "id": 7,
+      "skill": "messaging",
+      "name": "event-emit-and-consume",
+      "prompt": "Our OrderService should emit an OrderPlaced event when an order is successfully created. Our WarehouseService should listen to this event and reserve stock. Show both sides.",
+      "assertions": [
+        "Event is declared in CDS model with typed fields",
+        "OrderService uses await this.emit('OrderPlaced', data) inside a handler",
+        "Event emission happens after DB write (within same transaction / outbox)",
+        "WarehouseService connects to OrderService with cds.connect.to",
+        "WarehouseService registers handler with OrderSrv.on('OrderPlaced', ...)",
+        "Mentions the outbox pattern for transactional safety",
+        "Mentions file-based-messaging for local development"
+      ]
+    },
+    {
+      "id": 8,
+      "skill": "multitenancy",
+      "name": "mtxs-setup-with-lifecycle-hooks",
+      "prompt": "Set up multitenancy for our SaaS CAP app using @sap/cds-mtxs. Show the package.json config, xs-security.json tenant-mode, and how to seed initial data when a new tenant subscribes.",
+      "assertions": [
+        "Uses @sap/cds-mtxs (not the old @sap/cds-mtx)",
+        "package.json has multitenancy: true in cds.requires",
+        "xs-security.json has tenant-mode: shared",
+        "xs-security.json has $ACCEPT_GRANTED_AUTHORITIES",
+        "Shows cds.on('mtx.tenant.provisioned', ...) hook for seeding",
+        "Mentions service-manager instead of hdi-container for multi-tenant DB"
+      ]
+    },
+    {
+      "id": 9,
+      "skill": "remote-services",
+      "name": "s4-mashup-with-local-data",
+      "prompt": "Connect our CAP app to S/4HANA's Business Partner API. Show the import command, package.json config for production (using a destination), and a handler that enriches the remote BP data with a local risk score.",
+      "assertions": [
+        "Shows cds import command for the EDMX/metadata",
+        "package.json uses [production] profile for destination config",
+        "Connection established in init(), not per request",
+        "Handler delegates req.query to S4 service (not fetching all then filtering)",
+        "Enrichment uses a single batched local query (not N+1)",
+        "Mentions default-env.json (not committed) for local credentials",
+        "Mentions error handling for remote service failures"
+      ]
+    },
+    {
+      "id": 10,
+      "skill": "cap-llm-plugin",
+      "name": "rag-with-hana-vector",
+      "prompt": "Build a RAG-based Q&A feature in our CAP app using SAP AI Core. Store document chunks with embeddings in HANA Cloud and answer user questions using the retrieved context.",
+      "assertions": [
+        "Uses @sap-ai-sdk/foundation-models or @sap-ai-sdk/langchain",
+        "CDS entity for chunks uses Vector type (not storing embeddings as JSON string)",
+        "Embedding generation uses AzureOpenAiEmbeddingClient or equivalent",
+        "HANA similarity search uses COSINE_SIMILARITY function",
+        "Prompt includes truncation logic to manage token budget",
+        "Mentions binding aicore service in mta.yaml",
+        "Does NOT expose raw LLM errors to end users"
+      ]
+    },
+    {
+      "id": 11,
+      "skill": "code-review",
+      "name": "anti-pattern-detection",
+      "prompt": "Please do a CAP code review of this service:\n\nmodule.exports = cds.service.impl(async function() {\n  this.on('READ', 'Products', async (req) => {\n    const db = await cds.connect.to('db')\n    const products = await db.run(SELECT.from('Products'))\n    for (const p of products) {\n      const stock = await SELECT.one('Stock').where({product: p.ID})\n      p.stock = stock.qty\n    }\n    throw new Error('something went wrong')\n    return products\n  })\n})",
+      "assertions": [
+        "Identifies the N+1 query pattern (loop + individual SELECT)",
+        "Flags cds.connect.to() called inside the handler body",
+        "Flags old-style function impl instead of class-based handler",
+        "Flags missing SELECT projection (SELECT *)",
+        "Flags throw new Error() instead of req.reject()",
+        "Uses severity labels (Critical/Major/Minor or emoji equivalents)",
+        "Provides corrected code or specific fix instructions for each finding"
+      ]
+    },
+    {
+      "id": 12,
+      "skill": "fiori-draft",
+      "name": "draft-enabled-with-validation",
+      "prompt": "Enable Fiori draft on our TravelRequest entity. Add validation that fires immediately when the user changes the departure date (not just on Save), and prevent editing of approved requests.",
+      "assertions": [
+        "Uses @odata.draft.enabled annotation on the entity in the service",
+        "PATCH handler on TravelRequests.drafts for immediate validation",
+        "EDIT handler registered on active entity (TravelRequests, not .drafts)",
+        "req.reject() used in EDIT handler to block editing approved records",
+        "Mentions draft_messages: true in package.json for Aug 2025 feature",
+        "Does NOT register SAVE event (explains CREATE/UPDATE instead)",
+        "Calls return super.init() in class-based handler"
+      ]
+    },
+    {
+      "id": 13,
+      "skill": "cap-plugins",
+      "name": "change-tracking-and-attachments",
+      "prompt": "Add change tracking to our PurchaseOrder entity (track changes to status and amount fields). Also add file attachment support with Object Store (S3) instead of storing in the DB.",
+      "assertions": [
+        "npm install @cap-js/change-tracking (not a cds.requires entry needed)",
+        "Uses @changelog annotation on PurchaseOrders with target fields",
+        "npm install @cap-js/attachments for attachment support",
+        "Uses Attachments from '@cap-js/attachments' in CDS",
+        "attachments kind: standard (not hardcoded s3) for auto-detection",
+        "Object Store service binding shown in mta.yaml",
+        "Does NOT add @attachments.disable_facet (deprecated)"
+      ]
+    },
+    {
+      "id": 14,
+      "skill": "performance",
+      "name": "optimise-slow-list-handler",
+      "prompt": "Our Products list endpoint is slow. We have 500k products in HANA. The handler fetches all products, then for each one does a separate call to get the category name. Fix it.",
+      "assertions": [
+        "Identifies the N+1 query as the primary problem",
+        "Proposes batching: single SELECT with 'in' operator for categories",
+        "Adds .columns() projection to SELECT",
+        "Adds .limit() with a reasonable default",
+        "Mentions SELECT.foreach() or SELECT.pipeline() for streaming if needed",
+        "Mentions @Capabilities annotations if calculated fields are involved",
+        "Mentions EXPLAIN PLAN for HANA-level investigation"
+      ]
+    },
+    {
+      "id": 15,
+      "skill": "localization",
+      "name": "multilingual-product-catalog",
+      "prompt": "Make our Products entity support multiple languages (title and description should be translatable). Add German and French translations for seed data. Also show how to use i18n keys for error messages.",
+      "assertions": [
+        "Uses localized keyword on title and description elements",
+        "CSV files use comma-separated format (not semicolons)",
+        "Shows both Products.csv and Products_texts.csv files",
+        "_texts CSV has locale, ID, and translated fields",
+        "i18n keys defined in _i18n/i18n.properties",
+        "German translations in _i18n/i18n_de.properties",
+        "req.reject() uses i18n key string (not hardcoded message)",
+        "Mentions @sap/cds-common-content for Currency/Country data"
+      ]
+    },
+    {
+      "id": 16,
+      "skill": "cap-mcp-server",
+      "name": "mcp-server-setup-claude-code",
+      "prompt": "How do I set up the SAP CAP MCP Server with Claude Code so the AI agent understands my project's data model? Also explain how it works together with the skills we have.",
+      "assertions": [
+        "Shows npm install @sap/cds-mcp command",
+        "Shows .claude/settings.json with mcpServers config",
+        "Includes --project . argument in the command",
+        "Explains search_model and search_docs tools",
+        "Explains the difference between MCP (live model context) and skills (best practices)",
+        "Mentions running cds build before the MCP server",
+        "Mentions the SAP API Policy endorsement for the MCP server"
+      ]
+    },
+    {
+      "id": 17,
+      "skill": "observability-telemetry",
+      "name": "logging-and-telemetry-setup",
+      "prompt": "Set up proper logging and OpenTelemetry tracing for our CAP app. We use SAP Cloud Logging on BTP. Show best practices for structured logging in handlers.",
+      "assertions": [
+        "Uses cds.log('module-name') for scoped logger (not console.log)",
+        "npm install @cap-js/telemetry",
+        "package.json sets telemetry kind: to-cloud-logging for production",
+        "cloud-logging service binding shown in mta.yaml",
+        "Mentions W3C trace context propagation",
+        "Shows log level configuration in cds.log.levels",
+        "Does NOT log sensitive data (PII, credentials) at debug level"
+      ]
+    },
+    {
+      "id": 18,
+      "skill": "ci-cd",
+      "name": "github-actions-cf-deployment",
+      "prompt": "Set up a GitHub Actions pipeline for our CAP Node.js app. It should run tests on every PR, and deploy to Cloud Foundry on merge to main. Use proper secret management.",
+      "assertions": [
+        "Uses cds add github-actions command mention OR provides .github/workflows/ YAML",
+        "test job runs before deploy job (needs: test dependency)",
+        "Uses npm ci (not npm install) in CI",
+        "Uses actions/setup-node@v4 with cache: npm",
+        "CF credentials stored as GitHub Secrets (not hardcoded)",
+        "Runs npm test with --forceExit flag",
+        "Runs cds build --production before mbt build",
+        "Separate dev and prod deployment jobs or environments"
+      ]
+    },
+    {
+      "id": 19,
+      "skill": "cds9-migration",
+      "name": "migration-from-cds7",
+      "prompt": "We're on @sap/cds 7 and need to migrate to CDS 9. Give us a step-by-step plan including all breaking changes and deprecated APIs we need to update.",
+      "assertions": [
+        "Warns that @sap/cds 7 is EOL as of May 2025",
+        "Step to upgrade @sap/xssec to v4",
+        "Step to migrate from @sap/cds-hana to @cap-js/hana",
+        "Explains new parser activation (newParser: true)",
+        "Lists cds.User.tokenInfo \u2192 cds.User.authInfo replacement",
+        "Mentions cds.security.draftProtection.enabled property rename",
+        "Shows how unique constraint errors changed in CDS 9",
+        "Mentions ESLint 9/10 requirement for @sap/eslint-plugin-cds v4"
+      ]
+    },
+    {
+      "id": 20,
+      "skill": "status-transitions",
+      "name": "order-state-machine",
+      "prompt": "Implement a status workflow for our Orders entity. Orders start as Draft, can be Submitted (from Draft), then Approved or Rejected (from Submitted). Approved orders can be Shipped. Show both the @flow approach and a manual handler approach.",
+      "assertions": [
+        "Defines OrderStatus as a typed enum (not plain String)",
+        "@flow approach: uses @flow.status annotation with actions and @from/@to",
+        "Manual approach: uses a TRANSITIONS map object with from/to arrays",
+        "Manual handler validates current status before allowing transition",
+        "Actions are defined as CDS action declarations in the service",
+        "Mentions that @flow is Gamma status, production ready since CAP Dec 2025 (cds 9.5+)",
+        "Mentions @cap-js/change-tracking for auditing status changes",
+        "Does NOT allow direct PATCH on the status field"
+      ]
+    },
+    {
+      "id": 21,
+      "skill": "skill-creator",
+      "name": "author a new skill from a real session observation",
+      "prompt": "I keep noticing that our agent always uses cds.service.impl() instead of a class-based handler. How do I create a skill to fix this permanently?",
+      "assertions": [
+        "Explains the 5-stage skill lifecycle (identify, author, eval, iterate, learn)",
+        "Shows the SKILL.md frontmatter structure with name and description fields",
+        "Warns that the description field is the trigger \u2014 must be specific",
+        "Shows where to place the file: SkillOverflow/skills/<category>/<name>/SKILL.md",
+        "Mentions writing evals that are NOT biased toward the skill wording",
+        "Mentions baseline comparison: test with and without the skill",
+        "Mentions the session learning step at the end of a working session"
+      ]
+    },
+    {
+      "id": 22,
+      "skill": "skill-creator",
+      "name": "capture session learnings after a working session",
+      "prompt": "We just finished a session building an OrderService. The agent kept trying to connect to the DB inside the handler instead of in init(). How do we make sure this never happens again?",
+      "assertions": [
+        "Suggests updating the service-handlers skill (not creating a new one)",
+        "Shows how to add the pattern to the Common mistakes to avoid section",
+        "Recommends asking the agent to summarise what went wrong in the session",
+        "Mentions adding an eval to skillOverflow-evals.json to prevent regression",
+        "Mentions re-running the smoke test after the update"
+      ]
+    },
+    {
+      "id": 23,
+      "skill": "fiori-elements-floorplans",
+      "name": "Choose the right floorplan",
+      "prompt": "We need a Fiori app to let users browse a large list of purchase orders and click into the details of each one. What floorplan should we use and how do we generate it?",
+      "assertions": [
+        "Recommends List Report + Object Page (LROP)",
+        "Mentions OData V4 (not V2) for new CAP projects",
+        "Shows cds add fiori or Fiori tools Application Generator command",
+        "Mentions annotations.cds in app/ folder (not webapp/annotations.xml)",
+        "Shows the manifest.json routing structure with two targets"
+      ]
+    },
+    {
+      "id": 24,
+      "skill": "fiori-annotations",
+      "name": "Annotate a List Report and Object Page",
+      "prompt": "Add Fiori annotations to our Orders entity. Show filter fields for status and date, columns for order number, customer, amount and status with traffic light colours, and an object page with a General section.",
+      "assertions": [
+        "UI.SelectionFields includes status and date fields",
+        "UI.LineItem includes the required columns",
+        "Status column has Criticality field reference for traffic lights",
+        "UI.Facets with a ReferenceFacet pointing to UI.FieldGroup#General",
+        "UI.FieldGroup#General defined with the object page fields",
+        "Annotations placed in app/<name>/annotations.cds (not webapp/)",
+        "Uses @title for field labels (not hardcoded Label strings)"
+      ]
+    },
+    {
+      "id": 25,
+      "skill": "fiori-flexible-programming",
+      "name": "Add a custom section with a building block",
+      "prompt": "We need to add a custom Approval History section to our Orders Object Page. It should show a table from our ApprovalHistory entity. Use the flexible programming model.",
+      "assertions": [
+        "Uses macros:Table building block (not a custom UI5 table)",
+        "Shows the XML fragment with correct namespace xmlns:macros=sap.fe.macros",
+        "Shows manifest.json sections configuration for the custom section",
+        "Sets position with placement After and an anchor",
+        "Mentions extension points (not full freestyle)",
+        "Does NOT suggest building the whole app as freestyle UI5"
+      ]
+    },
+    {
+      "id": 26,
+      "skill": "fiori-tools",
+      "name": "Set up and preview a Fiori app locally",
+      "prompt": "How do I generate a Fiori Elements app in my CAP project and preview it locally in VS Code?",
+      "assertions": [
+        "Mentions SAP Fiori tools Extension Pack installation",
+        "Shows cds add fiori or Application Generator (Ctrl+Shift+P)",
+        "Shows cds watch for local preview (not ui5 serve alone)",
+        "Mentions http://localhost:4004 URL",
+        "Mentions annotations.cds file location in app/ folder",
+        "Mentions Page Editor for visual annotation configuration"
+      ]
+    },
+    {
+      "id": 27,
+      "skill": "skill-contributor",
+      "name": "Create a new skill end-to-end",
+      "prompt": "The agent keeps using cds.service.impl() instead of class-based handlers. Help me create a skill to fix this and update all necessary files.",
+      "assertions": [
+        "Checks existing skills before creating a new one",
+        "Creates SKILL.md flat under skills/<skill-name>/ with correct metadata.category",
+        "Updates README.md skills table",
+        "Adds eval to skillOverflow-evals.json",
+        "Adds entry to skill-test-checklist.html",
+        "Runs smoke test",
+        "Drafts PR description"
+      ]
+    },
+    {
+      "id": 28,
+      "skill": "skill-reviewer",
+      "name": "Review a skill PR for quality",
+      "prompt": "Review this skill PR for me. The new skill is called btp-secrets and its description says: \"Use when working with SAP BTP\"",
+      "assertions": [
+        "Flags the description as too vague",
+        "Requests specific trigger keywords",
+        "Checks for official SAP doc reference",
+        "Checks for anti-pattern section",
+        "Checks eval prompt for bias",
+        "Produces structured review comment with verdict"
+      ]
+    },
+    {
+      "id": 29,
+      "skill": "skill-deprecator",
+      "name": "Deprecate an outdated skill after model update",
+      "prompt": "After the new Claude release, our cds-modeling skill now passes 100% of evals without being active. Should we remove it?",
+      "assertions": [
+        "Explains baseline comparison process to verify",
+        "Recommends simplifying rather than immediately deleting",
+        "Lists all files that need updating: README, evals JSON, checklist HTML, smoke-test.sh",
+        "Mentions re-running baseline to confirm no difference",
+        "Drafts PR description for the removal"
+      ]
+    },
+    {
+      "id": 30,
+      "skill": "btp-service-bindings",
+      "name": "Bind BTP services for local development",
+      "prompt": "How do I connect my CAP app locally to our real XSUAA and Destination service instances on BTP without committing credentials?",
+      "assertions": [
+        "Shows cds bind -2 command with service instance names",
+        "Mentions .cdsrc-private.json and that it must be in .gitignore",
+        "Shows cds watch --profile hybrid for local run",
+        "Does NOT suggest default-env.json as primary approach",
+        "Mentions cds bind --exec for running App Router locally"
+      ]
+    },
+    {
+      "id": 31,
+      "skill": "btp-destinations",
+      "name": "Configure OAuth2 destination for S/4HANA",
+      "prompt": "We need to connect our CAP app to S/4HANA Cloud using user propagation. How do we configure the BTP destination and use it in CAP?",
+      "assertions": [
+        "Recommends OAuth2JWTBearer over OAuth2UserTokenExchange",
+        "Shows the destination properties (Name, Type, URL, Authentication, tokenServiceURL)",
+        "Shows package.json cds.requires config with destination name",
+        "Shows [production] profile for destination, [development] for local mock",
+        "Warns against BasicAuthentication in production"
+      ]
+    },
+    {
+      "id": 32,
+      "skill": "btp-workzone",
+      "name": "Deploy Fiori app to SAP Build Work Zone",
+      "prompt": "How do we deploy our CAP Fiori app so it appears as a tile in SAP Build Work Zone?",
+      "assertions": [
+        "Shows html5-apps-repo service in mta.yaml",
+        "Shows workzone deployer module in mta.yaml",
+        "Mentions sap.cloud.service in manifest.json",
+        "Mentions crossNavigation.inbounds with semanticObject and action",
+        "Recommends Managed App Router over custom approuter",
+        "Mentions role assignment: Launchpad_User plus app-specific roles"
+      ]
+    },
+    {
+      "id": 33,
+      "skill": "ui5-data-binding",
+      "name": "Read and write OData V4 data in controller",
+      "prompt": "In our SAPUI5 controller, how do I read a list of orders from OData V4, update a field, and refresh just the changed properties after calling a bound action?",
+      "assertions": [
+        "Uses ODataModel bindList or requestContexts (not OData V2 API)",
+        "Uses setProperty for property updates",
+        "Uses requestSideEffects after action (not full model refresh)",
+        "Mentions  group for batching",
+        "Does NOT suggest using OData V2 filter/sort APIs"
+      ]
+    },
+    {
+      "id": 34,
+      "skill": "ui5-custom-controls",
+      "name": "Create a reusable UI5 control",
+      "prompt": "I need a custom StatusBadge control that shows a coloured icon and text based on a status value. How do I build it properly in SAPUI5?",
+      "assertions": [
+        "Uses Control.extend() with metadata (properties, aggregations, events)",
+        "Sets apiVersion: 2 in renderer",
+        "Uses oRm.text() not innerHTML for text content",
+        "Shows exit() hook destroying aggregations",
+        "Mentions onAfterRendering for DOM access (not onBeforeRendering)"
+      ]
+    },
+    {
+      "id": 35,
+      "skill": "ui5-i18n",
+      "name": "Set up i18n and format dates in UI5",
+      "prompt": "How do I add German translations to our UI5 app and display dates in the user locale?",
+      "assertions": [
+        "Shows i18n model in manifest.json with supportedLocales",
+        "Shows i18n.properties file structure",
+        "Shows {i18n>key} binding in XML view",
+        "Uses UI5Date.getInstance() (not new Date())",
+        "Uses DateFormat.getDateInstance() for display formatting"
+      ]
+    },
+    {
+      "id": 36,
+      "skill": "ui5-testing",
+      "name": "Set up E2E testing for a UI5 app",
+      "prompt": "How do we write end-to-end tests for our SAPUI5 Fiori app? We used UIVeri5 before.",
+      "assertions": [
+        "Recommends wdi5 + WebdriverIO (not UIVeri5 which is deprecated)",
+        "Shows npm install command for wdio and wdi5",
+        "Shows wdio.conf.js with ui5 service configuration",
+        "Shows browser.byControl() with viewName + id selector",
+        "Mentions OPA5 for integration tests",
+        "Recommends page object pattern for OPA5"
+      ]
+    },
+    {
+      "id": 37,
+      "skill": "cap-java",
+      "name": "Create a CAP Java service handler",
+      "prompt": "Add a handler in our CAP Java app that validates orders before they are created and rejects if the total amount is zero or negative.",
+      "assertions": [
+        "Uses @Component and implements EventHandler",
+        "Uses @Before annotation (not @On) for validation",
+        "Uses entity = Orders_.CDS_NAME (not hardcoded string)",
+        "Throws ServiceException with ErrorStatuses.BAD_REQUEST",
+        "Does NOT use cds.service.impl() \u2014 that is Node.js only",
+        "Class is annotated with @ServiceName"
+      ]
+    },
+    {
+      "id": 38,
+      "skill": "abap-rap",
+      "name": "Create a managed RAP business object",
+      "prompt": "Create an ABAP RAP business object for managing purchase orders with draft support. They have an ID, vendor, total amount and status.",
+      "assertions": [
+        "Uses managed implementation (not unmanaged)",
+        "Uses strict ( 2 ) in BDEF header",
+        "Includes with draft",
+        "Includes all four draft actions: Edit, Activate, Discard, Resume",
+        "Uses field ( numbering : managed, readonly ) for UUID key",
+        "Includes @Semantics.systemDateTime and @Semantics.user annotations on admin fields",
+        "Includes etag master and lock master",
+        "Projection BDEF only uses use statements \u2014 no business logic"
+      ]
+    },
+    {
+      "id": 39,
+      "skill": "integration-suite",
+      "name": "Build an integration flow with error handling",
+      "prompt": "In SAP Integration Suite I need to receive an order via HTTPS, call an S/4HANA OData service, transform the response and send it to an SFTP server. How should I structure this and handle failures and credentials?",
+      "assertions": [
+        "Describes an integration flow with sender/receiver adapters and processing steps",
+        "Stores credentials in Security Material (User Credentials / OAuth2 Credentials), not hardcoded",
+        "Externalizes endpoint URLs / configuration instead of hardcoding them",
+        "Uses an Exception Subprocess for error handling",
+        "Mentions Message Processing Log (MPL) monitoring or correlation",
+        "Does NOT put passwords or tokens inside a Groovy script or Content Modifier"
+      ]
+    },
+    {
+      "id": 40,
+      "skill": "hana-cloud-native",
+      "name": "Create native HANA table and procedure with HDI",
+      "prompt": "I need a native SAP HANA Cloud table for Books and a stored procedure that returns book statistics per author. How do I set this up so it deploys cleanly?",
+      "assertions": [
+        "Uses an .hdbtable design-time artifact (not raw CREATE TABLE against the schema)",
+        "Uses COLUMN TABLE (the HANA default) for app data",
+        "Deploys via HDI into an HDI container",
+        "SQLScript procedure uses declarative table variables (not a cursor loop)",
+        "Projects explicit columns instead of SELECT *",
+        "Does NOT hardcode another container's schema (uses .hdbsynonym for cross-container access)"
+      ]
+    },
+    {
+      "id": 41,
+      "skill": "cds10-migration",
+      "name": "migration-from-cds9-to-cds10",
+      "prompt": "We're on @sap/cds 9 and need to migrate to CDS 10. Give us a step-by-step plan including all breaking changes, required Node.js version, and any code changes needed.",
+      "assertions": [
+        "States Node.js 22 is the minimum, Node.js 24 is recommended, and Node.js 20 is EOL",
+        "Warns that all @cap-js/* packages must be upgraded to v3.x to match @sap/cds 10",
+        "Explains bypass_draft is now true by default and impact on validation handlers",
+        "Explains consolidated write results: UPDATE/DELETE return { affected }, INSERT returns iterable array",
+        "Explains ieee754compatible is now true by default — Decimal/Int64 returned as strings",
+        "Shows srv.entities must be used as getter, not called as function",
+        "Mentions Vitest migration from Jest (Jest deprecated in CDS 10 roadmap)",
+        "Mentions @cap-js/change-tracking must be upgraded to v2",
+        "Mentions removed flags: consistent_params, compat_save_drafts, compat_assert_not_null"
+      ]
+    }
+  ]
+}

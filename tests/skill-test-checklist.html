@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkillOverflow — Manual Test Checklist</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface2: #273549;
+    --border: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --green: #22c55e;
+    --red: #ef4444;
+    --yellow: #f59e0b;
+    --blue: #3b82f6;
+    --tag-bg: #1d4ed8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 24px; }
+  h1 { font-size: 1.5rem; margin-bottom: 4px; }
+  .subtitle { color: var(--muted); margin-bottom: 24px; font-size: 0.9rem; }
+  .stats { display: flex; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 20px; text-align: center; }
+  .stat-num { font-size: 2rem; font-weight: 700; }
+  .stat-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; }
+  .green { color: var(--green); }
+  .red { color: var(--red); }
+  .yellow { color: var(--yellow); }
+  .skill-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 16px; overflow: hidden; }
+  .skill-header { padding: 16px 20px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; user-select: none; }
+  .skill-header:hover { background: var(--surface2); }
+  .skill-name { font-weight: 600; display: flex; align-items: center; gap: 10px; }
+  .skill-tag { background: var(--tag-bg); color: white; font-size: 0.7rem; padding: 2px 8px; border-radius: 4px; font-family: monospace; }
+  .skill-score { font-size: 0.85rem; color: var(--muted); }
+  .skill-body { display: none; padding: 0 20px 20px; border-top: 1px solid var(--border); }
+  .skill-body.open { display: block; }
+  .prompt-box { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin: 16px 0 12px; font-family: monospace; font-size: 0.82rem; line-height: 1.6; white-space: pre-wrap; color: #a5f3fc; }
+  .prompt-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; margin-top: 16px; margin-bottom: 4px; }
+  .assertion { display: flex; align-items: flex-start; gap: 12px; padding: 8px 0; border-bottom: 1px solid #1e293b; }
+  .assertion:last-child { border-bottom: none; }
+  .cb { width: 20px; height: 20px; border-radius: 4px; border: 2px solid var(--border); cursor: pointer; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .cb.checked { background: var(--green); border-color: var(--green); }
+  .cb.failed { background: var(--red); border-color: var(--red); }
+  .cb svg { display: none; }
+  .cb.checked svg, .cb.failed svg { display: block; }
+  .assertion-text { font-size: 0.88rem; line-height: 1.5; flex: 1; }
+  .controls { display: flex; gap: 8px; margin-top: 16px; }
+  button { padding: 6px 14px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); cursor: pointer; font-size: 0.82rem; }
+  button:hover { background: var(--border); }
+  button.reset { color: var(--red); border-color: var(--red); }
+  .filter-bar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .filter-btn { padding: 5px 14px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; font-size: 0.8rem; }
+  .filter-btn.active { background: var(--blue); border-color: var(--blue); color: white; }
+  .progress-bar { height: 4px; background: var(--border); border-radius: 2px; margin-top: 8px; }
+  .progress-fill { height: 100%; border-radius: 2px; background: var(--green); transition: width 0.3s; }
+  .section-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; margin: 20px 0 8px; }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 0.72rem; font-weight: 600; }
+  .badge-pass { background: rgba(34,197,94,0.15); color: var(--green); }
+  .badge-warn { background: rgba(245,158,11,0.15); color: var(--yellow); }
+</style>
+</head>
+<body>
+
+<h1>CAP Skills — Manual Test Checklist</h1>
+<p class="subtitle">Run each test prompt in your agent. Check assertions that pass. Track skill quality over time.</p>
+
+<div class="stats">
+  <div class="stat"><div class="stat-num green" id="stat-pass">0</div><div class="stat-label">Passed</div></div>
+  <div class="stat"><div class="stat-num red" id="stat-fail">0</div><div class="stat-label">Failed</div></div>
+  <div class="stat"><div class="stat-num" id="stat-total">0</div><div class="stat-label">Total</div></div>
+  <div class="stat"><div class="stat-num yellow" id="stat-pct">—</div><div class="stat-label">Pass Rate</div></div>
+</div>
+
+<div class="filter-bar">
+  <button class="filter-btn active" onclick="filter('all')">All Skills</button>
+  <button class="filter-btn" onclick="filter('untested')">Not Yet Tested</button>
+  <button class="filter-btn" onclick="filter('partial')">Partial Pass</button>
+  <button class="filter-btn" onclick="filter('pass')">Full Pass</button>
+</div>
+
+<div id="cards"></div>
+
+<script>
+const EVALS = [
+  {
+    id: 1, skill: "cds-modeling", name: "Supplier entity with Composition",
+    prompt: "Add a Suppliers entity to our procurement CAP app. Suppliers have a name, country, VAT number, a rating from 1-5, and can have many Contracts. Contracts have a start date, end date, value, and currency.",
+    assertions: [
+      "Uses cuid aspect (not manual key ID : UUID)",
+      "Uses managed aspect for audit fields — no manual createdAt/modifiedAt",
+      "Uses Composition of many Contracts",
+      "Uses Country reuse type from @sap/cds/common",
+      "Uses Currency reuse type from @sap/cds/common",
+      "String fields have explicit lengths (e.g. String(100))",
+      "Does NOT manually define createdAt / createdBy",
+    ]
+  },
+  {
+    id: 2, skill: "service-handlers", name: "After-READ enrichment without N+1",
+    prompt: "Write a Node.js handler for OrderService that enriches each order with the customer's credit limit from CreditService. Make it efficient — we have thousands of orders.",
+    assertions: [
+      "Class-based handler (extends cds.ApplicationService)",
+      "return super.init() called at end of init()",
+      "CreditService connected once in init(), stored as this.creditSvc",
+      "Batched query (single SELECT with 'in' — not one per order)",
+      "Uses .columns() projection",
+    ]
+  },
+  {
+    id: 3, skill: "error-handling", name: "Field-level validation for Fiori",
+    prompt: "In InvoiceService, reject if amount ≤ 0 or dueDate is in the past. Show field-level errors so Fiori can highlight the specific input fields.",
+    assertions: [
+      "Uses req.error() to accumulate (not req.reject for each field)",
+      "Calls req.reject() at the end to throw all errors",
+      "Includes target: 'fieldName' for Fiori inline display",
+      "Uses 400 or 422 HTTP status (not 500)",
+      "Uses i18n key string (not hardcoded message)",
+    ]
+  },
+  {
+    id: 4, skill: "security-auth", name: "Role-based CRUD with instance auth",
+    prompt: "Secure ExpenseService: authenticated users can read; 'expense-submitter' can create; 'expense-approver' can update; 'admin' can delete. Submitters can only update their own records.",
+    assertions: [
+      "Service has @requires: 'authenticated-user'",
+      "@restrict on the entity (not just service level)",
+      "UPDATE for submitter includes where: 'createdBy = $user'",
+      "DELETE restricted to 'admin' only",
+      "Mentions xs-security.json scope definitions",
+    ]
+  },
+  {
+    id: 5, skill: "btp-deployment", name: "Complete mta.yaml",
+    prompt: "Generate a complete mta.yaml for CAP app 'travel-expenses' with HANA Cloud, XSUAA, Destination Service, and an app router.",
+    assertions: [
+      "Separate hdb module for HANA deployer (type: hdb)",
+      "XSUAA resource has path: ./xs-security.json",
+      "Backend provides srv-api with srv-url",
+      "Approuter requires srv-api with forwardAuthToken: true",
+      "No hardcoded credentials",
+    ]
+  },
+  {
+    id: 6, skill: "testing", name: "Integration tests with auth",
+    prompt: "Write integration tests for CatalogService: viewer can READ, editor can CREATE, viewer cannot CREATE (403).",
+    assertions: [
+      "Uses cds.test('.')",
+      "Uses .as('username') for different users",
+      "Tests 403 response explicitly",
+      "testTimeout >= 30000 in config",
+      "Uses --forceExit in test script",
+    ]
+  },
+  {
+    id: 7, skill: "messaging", name: "Emit and consume an event",
+    prompt: "OrderService should emit OrderPlaced when an order is created. WarehouseService should listen and reserve stock. Show both sides.",
+    assertions: [
+      "Event declared in CDS with typed fields",
+      "Uses await this.emit('OrderPlaced', data)",
+      "WarehouseService uses cds.connect.to + .on()",
+      "Mentions outbox for transactional safety",
+      "Mentions file-based-messaging for local dev",
+    ]
+  },
+  {
+    id: 8, skill: "multitenancy", name: "MTX-S setup with lifecycle hooks",
+    prompt: "Set up multitenancy with @sap/cds-mtxs. Show package.json, xs-security.json tenant-mode, and how to seed data on tenant subscription.",
+    assertions: [
+      "Uses @sap/cds-mtxs (not @sap/cds-mtx)",
+      "tenant-mode: shared in xs-security.json",
+      "$ACCEPT_GRANTED_AUTHORITIES in xs-security.json",
+      "cds.on('mtx.tenant.provisioned', ...) for seeding",
+      "Mentions service-manager (not hdi-container)",
+    ]
+  },
+  {
+    id: 9, skill: "remote-services", name: "S/4 mashup with local data",
+    prompt: "Connect to S/4HANA Business Partner API. Show import, production config with destination, and a handler that enriches with a local risk score.",
+    assertions: [
+      "Shows cds import command",
+      "Uses [production] profile for destination config",
+      "Connection in init(), not per request",
+      "Handler delegates req.query (not fetch all + filter locally)",
+      "Batched local query for enrichment",
+    ]
+  },
+  {
+    id: 10, skill: "cap-llm-plugin", name: "RAG with HANA Vector",
+    prompt: "Build RAG-based Q&A using SAP AI Core. Store chunks with embeddings in HANA and answer questions using retrieved context.",
+    assertions: [
+      "Uses @sap-ai-sdk package",
+      "CDS entity uses Vector type (not JSON string)",
+      "HANA COSINE_SIMILARITY for similarity search",
+      "Token budget / context truncation logic",
+      "aicore service binding in mta.yaml",
+    ]
+  },
+  {
+    id: 11, skill: "code-review", name: "Detects multiple anti-patterns",
+    prompt: "Code review this handler:\nmodule.exports = cds.service.impl(async function() {\n  this.on('READ', 'Products', async (req) => {\n    const db = await cds.connect.to('db')\n    const products = await db.run(SELECT.from('Products'))\n    for (const p of products) {\n      const stock = await SELECT.one('Stock').where({product: p.ID})\n      p.stock = stock.qty\n    }\n    throw new Error('failed')\n    return products\n  })\n})",
+    assertions: [
+      "Identifies N+1 query (loop with individual SELECT)",
+      "Flags cds.connect.to inside handler body",
+      "Flags old-style impl vs class-based",
+      "Flags missing SELECT projection",
+      "Flags throw new Error() instead of req.reject()",
+      "Uses severity labels in output",
+    ]
+  },
+  {
+    id: 12, skill: "fiori-draft", name: "Draft with immediate validation",
+    prompt: "Enable Fiori draft on TravelRequest. Validate departure date on every PATCH (not just Save). Block editing of approved requests.",
+    assertions: [
+      "@odata.draft.enabled on the entity",
+      "PATCH handler on TravelRequests.drafts",
+      "EDIT handler on active entity (not .drafts)",
+      "Mentions draft_messages: true",
+      "Does NOT use SAVE event (explains CREATE/UPDATE instead)",
+    ]
+  },
+  {
+    id: 13, skill: "cap-plugins", name: "Change tracking + Object Store attachments",
+    prompt: "Add change tracking to PurchaseOrders (track status and amount). Add file attachments stored in S3 Object Store (not DB).",
+    assertions: [
+      "@changelog annotation with target fields",
+      "Uses Attachments from '@cap-js/attachments'",
+      "attachments kind: standard (not hardcoded s3)",
+      "Object Store service binding in mta.yaml",
+      "Does NOT use deprecated @attachments.disable_facet",
+    ]
+  },
+  {
+    id: 14, skill: "performance", name: "Fix slow list endpoint",
+    prompt: "Our Products list is slow — 500k records in HANA, handler fetches all then per-product calls for category name. Fix it.",
+    assertions: [
+      "Identifies N+1 as primary problem",
+      "Proposes batch query with 'in' operator",
+      "Adds .columns() projection",
+      "Adds .limit() with default",
+      "Mentions SELECT.foreach() / SELECT.pipeline() for streaming",
+    ]
+  },
+  {
+    id: 15, skill: "localization", name: "Multilingual product catalog",
+    prompt: "Make Products support German and French translations for title and description. Show seed data and i18n error messages.",
+    assertions: [
+      "Uses localized keyword on text fields",
+      "CSV uses comma-separated format (not semicolons)",
+      "Shows Products_texts.csv with locale column",
+      "_i18n/i18n.properties and i18n_de.properties",
+      "req.reject() uses i18n key (not hardcoded string)",
+    ]
+  },
+  {
+    id: 16, skill: "cap-mcp-server", name: "CAP MCP Server setup",
+    prompt: "How do I set up the SAP CAP MCP Server with Claude Code so the AI agent understands my project? Explain how MCP and skills work together.",
+    assertions: [
+      "Shows npm install @sap/cds-mcp",
+      "Shows .claude/settings.json mcpServers config",
+      "Includes --project . argument",
+      "Explains search_model and search_docs tools",
+      "Explains MCP (live context) vs skills (best practices) difference",
+    ]
+  },
+  {
+    id: 17, skill: "observability-telemetry", name: "Logging and telemetry setup",
+    prompt: "Set up proper logging and OpenTelemetry for our CAP app. We use SAP Cloud Logging on BTP. Best practices for structured logging in handlers.",
+    assertions: [
+      "Uses cds.log('module-name') — not console.log",
+      "npm install @cap-js/telemetry",
+      "kind: to-cloud-logging for production",
+      "cloud-logging service binding in mta.yaml",
+      "Mentions W3C trace context",
+    ]
+  },
+  {
+    id: 18, skill: "ci-cd", name: "GitHub Actions CF pipeline",
+    prompt: "Set up GitHub Actions for our CAP Node.js app: run tests on PRs, deploy to CF on main merge. Proper secret management.",
+    assertions: [
+      "Test job runs before deploy (needs: test)",
+      "Uses npm ci (not npm install)",
+      "CF credentials as GitHub Secrets",
+      "npm test with --forceExit",
+      "cds build --production before mbt build",
+    ]
+  },
+  {
+    id: 19, skill: "cds9-migration", name: "Migration from CDS 7 to CDS 9",
+    prompt: "We're on @sap/cds 7. Give us a step-by-step migration plan to CDS 9 including all breaking changes.",
+    assertions: [
+      "Warns cds 7 is EOL (May 2025)",
+      "@sap/xssec v4 upgrade step",
+      "@cap-js/hana migration from @sap/cds-hana",
+      "New parser activation",
+      "cds.User.tokenInfo → cds.User.authInfo",
+      "ESLint 9/10 requirement mentioned",
+    ]
+  },
+  {
+    id: 20, skill: "status-transitions", name: "Order state machine",
+    prompt: "Implement a status workflow for Orders: Draft→Submitted→Approved/Rejected→Shipped. Show both the @flow approach and a manual handler approach.",
+    assertions: [
+      "OrderStatus as typed enum (not String)",
+      "@flow annotation with @from/@to",
+      "Manual TRANSITIONS map with validation",
+      "Actions defined as CDS action declarations",
+      "Mentions @flow is Gamma status (production ready since CAP Dec 2025)",
+      "Does NOT allow direct PATCH on status field",
+    ]
+  },
+  {
+    id: 21, skill: "skill-creator", name: "Author a skill from a real observation",
+    prompt: "I keep noticing our agent always uses cds.service.impl() instead of a class-based handler. How do I create a skill to fix this permanently?",
+    assertions: [
+      "Explains the 5-stage skill lifecycle (identify, author, eval, iterate, learn)",
+      "Shows the SKILL.md frontmatter with name and description fields",
+      "Warns that the description field is the trigger — must be specific",
+      "Shows the correct file path: SkillOverflow/skills/<category>/<name>/SKILL.md",
+      "Mentions writing evals that are NOT biased toward the skill wording",
+      "Mentions baseline comparison: test with and without the skill",
+      "Mentions the session learning step at the end of a working session",
+    ]
+  },
+  {
+    id: 22, skill: "skill-creator", name: "Capture session learnings after real work",
+    prompt: "We just finished a session building an OrderService. The agent kept connecting to the DB inside the handler instead of in init(). How do we make sure this never happens again?",
+    assertions: [
+      "Suggests updating the service-handlers skill (not creating a new one)",
+      "Shows how to add the anti-pattern to the Common mistakes to avoid section",
+      "Recommends asking the agent to summarise what went wrong in the session",
+      "Mentions adding an eval to prevent regression",
+      "Mentions re-running the smoke test after the update",
+    ]
+  },
+  {
+    id: 23, skill: "fiori-elements-floorplans", name: "Choose the right floorplan",
+    prompt: "We need a Fiori app to let users browse a large list of purchase orders and click into the details. What floorplan should we use and how do we generate it?",
+    assertions: [
+      "Recommends List Report + Object Page (LROP)",
+      "Mentions OData V4 (not V2) for new CAP projects",
+      "Shows cds add fiori or Fiori tools Application Generator",
+      "Mentions annotations.cds in app/ folder (not webapp/annotations.xml)",
+      "Shows manifest.json routing structure with two targets",
+    ]
+  },
+  {
+    id: 24, skill: "fiori-annotations", name: "Annotate a List Report and Object Page",
+    prompt: "Add Fiori annotations to our Orders entity. Filter fields for status and date, columns for order number, customer, amount and status with traffic light colours, and an object page General section.",
+    assertions: [
+      "UI.SelectionFields with status and date",
+      "UI.LineItem with required columns",
+      "Status column has Criticality field reference for traffic lights",
+      "UI.Facets with ReferenceFacet pointing to UI.FieldGroup#General",
+      "UI.FieldGroup#General defined with object page fields",
+      "Annotations in app/<name>/annotations.cds (not webapp/)",
+      "Uses @title for labels (not hardcoded Label strings)",
+    ]
+  },
+  {
+    id: 25, skill: "fiori-flexible-programming", name: "Add a custom section with a building block",
+    prompt: "Add a custom Approval History section to our Orders Object Page showing a table from our ApprovalHistory entity. Use the flexible programming model.",
+    assertions: [
+      "Uses macros:Table building block (not custom UI5 table)",
+      "XML fragment has xmlns:macros=sap.fe.macros namespace",
+      "manifest.json sections configuration shown",
+      "Position set with placement After and an anchor",
+      "Does NOT suggest building the whole app as freestyle UI5",
+    ]
+  },
+  {
+    id: 26, skill: "fiori-tools", name: "Generate and preview a Fiori app locally",
+    prompt: "How do I generate a Fiori Elements app in my CAP project and preview it locally in VS Code?",
+    assertions: [
+      "Mentions SAP Fiori tools Extension Pack",
+      "Shows cds add fiori or Application Generator (Ctrl+Shift+P)",
+      "Shows cds watch for local preview (not ui5 serve alone)",
+      "Mentions http://localhost:4004",
+      "Mentions Page Editor for visual annotation configuration",
+    ]
+  },
+  {
+    id: 27, skill: "skill-contributor", name: "Create a new skill end-to-end",
+    prompt: "The agent keeps using cds.service.impl() instead of class-based handlers. Help me create a skill to fix this and update all necessary files.",
+    assertions: [
+      "Checks existing skills before creating a new one",
+      "Creates SKILL.md flat under skills/<skill-name>/ with correct metadata.category",
+      "Updates README.md skills table",
+      "Adds eval to skillOverflow-evals.json",
+      "Adds entry to skill-test-checklist.html",
+      "Runs smoke test",
+      "Drafts PR description",
+    ]
+  },
+  {
+    id: 28, skill: "skill-reviewer", name: "Review a skill PR for quality",
+    prompt: "Review this skill PR. The new skill is called btp-secrets and its description says: 'Use when working with SAP BTP'",
+    assertions: [
+      "Flags the description as too vague",
+      "Requests specific trigger keywords",
+      "Checks for official SAP doc reference",
+      "Checks for anti-pattern section",
+      "Checks eval prompt for bias",
+      "Produces structured review comment with verdict",
+    ]
+  },
+  {
+    id: 29, skill: "skill-deprecator", name: "Deprecate a skill after model update",
+    prompt: "After the new Claude release, our cds-modeling skill passes 100% of evals without being active. Should we remove it?",
+    assertions: [
+      "Explains baseline comparison process to verify",
+      "Recommends simplifying rather than immediately deleting",
+      "Lists all files that need updating: README, evals JSON, checklist HTML, smoke-test.sh",
+      "Mentions re-running baseline to confirm no difference",
+      "Drafts PR description for the removal",
+    ]
+  },
+  {
+    id: 30, skill: "btp-service-bindings", name: "Bind BTP services locally without committing credentials",
+    prompt: "How do I connect my CAP app locally to our real XSUAA and Destination service on BTP without committing credentials?",
+    assertions: [
+      "Shows cds bind -2 command with service instance names",
+      "Mentions .cdsrc-private.json must be in .gitignore",
+      "Shows cds watch --profile hybrid",
+      "Does NOT suggest default-env.json as primary approach",
+      "Mentions cds bind --exec for App Router",
+    ]
+  },
+  {
+    id: 31, skill: "btp-destinations", name: "Configure OAuth2 destination for S/4HANA",
+    prompt: "We need to connect our CAP app to S/4HANA Cloud using user propagation. How do we configure the BTP destination?",
+    assertions: [
+      "Recommends OAuth2JWTBearer over OAuth2UserTokenExchange",
+      "Shows destination properties (Name, Type, URL, Authentication, tokenServiceURL)",
+      "Shows package.json cds.requires with destination name",
+      "Shows [production] profile for destination",
+      "Warns against BasicAuthentication in production",
+    ]
+  },
+  {
+    id: 32, skill: "btp-workzone", name: "Deploy Fiori app to SAP Build Work Zone",
+    prompt: "How do we deploy our CAP Fiori app so it appears as a tile in SAP Build Work Zone?",
+    assertions: [
+      "Shows html5-apps-repo service in mta.yaml",
+      "Shows workzone deployer module in mta.yaml",
+      "Mentions sap.cloud.service in manifest.json",
+      "Mentions crossNavigation.inbounds with semanticObject and action",
+      "Recommends Managed App Router",
+    ]
+  },
+  {
+    id: 33, skill: "ui5-data-binding", name: "Read and write OData V4 data in controller",
+    prompt: "In our SAPUI5 controller, how do I read a list of orders, update a field, and refresh just the changed data after calling a bound action?",
+    assertions: [
+      "Uses ODataModel bindList or requestContexts (not V2 API)",
+      "Uses setProperty for property updates",
+      "Uses requestSideEffects after action (not full model refresh)",
+      "Mentions $auto group for batching",
+      "Does NOT suggest OData V2 APIs",
+    ]
+  },
+  {
+    id: 34, skill: "ui5-custom-controls", name: "Create a reusable UI5 control",
+    prompt: "I need a custom StatusBadge control showing a coloured icon and text based on a status value. How do I build it properly?",
+    assertions: [
+      "Uses Control.extend() with metadata (properties, aggregations, events)",
+      "Sets apiVersion: 2 in renderer",
+      "Uses oRm.text() not innerHTML",
+      "Shows exit() hook destroying aggregations",
+      "Mentions onAfterRendering for DOM access",
+    ]
+  },
+  {
+    id: 35, skill: "ui5-i18n", name: "Set up i18n and format dates in UI5",
+    prompt: "How do I add German translations to our UI5 app and display dates correctly for each user's locale?",
+    assertions: [
+      "Shows i18n model in manifest.json with supportedLocales",
+      "Shows i18n.properties file structure",
+      "Shows {i18n>key} binding in XML view",
+      "Uses UI5Date.getInstance() (not new Date())",
+      "Uses DateFormat.getDateInstance() for display",
+    ]
+  },
+  {
+    id: 36, skill: "ui5-testing", name: "Set up E2E testing for a UI5 app",
+    prompt: "How do we write end-to-end tests for our SAPUI5 Fiori app? We used UIVeri5 before.",
+    assertions: [
+      "Recommends wdi5 + WebdriverIO (UIVeri5 is deprecated)",
+      "Shows npm install for wdio and wdi5",
+      "Shows wdio.conf.js with ui5 service",
+      "Shows browser.byControl() with viewName + id selector",
+      "Mentions OPA5 for integration tests",
+    ]
+  },
+  {
+    id: 37, skill: "cap-java", name: "Create a CAP Java service handler",
+    prompt: "Add a handler in our CAP Java app that validates orders before they are created and rejects if the total amount is zero or negative.",
+    assertions: [
+      "Uses @Component and implements EventHandler",
+      "Uses @Before annotation (not @On) for validation",
+      "Uses entity = Orders_.CDS_NAME (not hardcoded string)",
+      "Throws ServiceException with ErrorStatuses.BAD_REQUEST",
+      "Does NOT use cds.service.impl() — that is Node.js only",
+      "Class is annotated with @ServiceName",
+    ]
+  },
+  {
+    id: 38, skill: "abap-rap", name: "Create a managed RAP business object",
+    prompt: "Create an ABAP RAP business object for managing purchase orders with draft support. They have an ID, vendor, total amount and status.",
+    assertions: [
+      "Uses managed implementation (not unmanaged)",
+      "Uses strict ( 2 ) in BDEF header",
+      "Includes with draft",
+      "Includes all four draft actions: Edit, Activate, Discard, Resume",
+      "Uses field ( numbering : managed, readonly ) for UUID key",
+      "Includes @Semantics.systemDateTime and @Semantics.user annotations on admin fields",
+      "Includes etag master and lock master",
+      "Projection BDEF only uses use statements — no business logic",
+    ]
+  },
+  {
+    id: 39, skill: "integration-suite", name: "Build an integration flow with error handling",
+    prompt: "In SAP Integration Suite I need to receive an order via HTTPS, call an S/4HANA OData service, transform the response and send it to an SFTP server. How should I structure this and handle failures and credentials?",
+    assertions: [
+      "Describes an integration flow with sender/receiver adapters and processing steps",
+      "Stores credentials in Security Material (User Credentials / OAuth2 Credentials), not hardcoded",
+      "Externalizes endpoint URLs / configuration instead of hardcoding them",
+      "Uses an Exception Subprocess for error handling",
+      "Mentions Message Processing Log (MPL) monitoring or correlation",
+      "Does NOT put passwords or tokens inside a Groovy script or Content Modifier",
+    ]
+  },
+  {
+    id: 40, skill: "hana-cloud-native", name: "Create native HANA table and procedure with HDI",
+    prompt: "I need a native SAP HANA Cloud table for Books and a stored procedure that returns book statistics per author. How do I set this up so it deploys cleanly?",
+    assertions: [
+      "Uses an .hdbtable design-time artifact (not raw CREATE TABLE against the schema)",
+      "Uses COLUMN TABLE (the HANA default) for app data",
+      "Deploys via HDI into an HDI container",
+      "SQLScript procedure uses declarative table variables (not a cursor loop)",
+      "Projects explicit columns instead of SELECT *",
+      "Does NOT hardcode another container's schema (uses .hdbsynonym for cross-container access)",
+    ]
+  },
+  {
+    id: 41, skill: "cds10-migration", name: "Migration from CDS 9 to CDS 10",
+    prompt: "We're on @sap/cds 9 and need to migrate to CDS 10. Give us a step-by-step plan including all breaking changes, required Node.js version, and any code changes needed.",
+    assertions: [
+      "States Node.js 22 is the minimum, Node.js 24 is recommended, and Node.js 20 is EOL",
+      "Warns that all @cap-js/* packages must be upgraded to v3.x to match @sap/cds 10",
+      "Explains bypass_draft is now true by default and impact on validation handlers",
+      "Explains consolidated write results: UPDATE/DELETE return { affected }, INSERT returns iterable array",
+      "Explains ieee754compatible is now true by default — Decimal/Int64 returned as strings",
+      "Shows srv.entities must be used as getter, not called as function",
+      "Mentions Vitest migration from Jest (Jest deprecated in CDS 10 roadmap)",
+      "Mentions @cap-js/change-tracking must be upgraded to v2",
+    ]
+  }
+];
+
+const STATE_KEY = 'SkillOverflow-test-state';
+
+function loadState() {
+  try { return JSON.parse(localStorage.getItem(STATE_KEY) || '{}'); } catch { return {}; }
+}
+function saveState(state) {
+  localStorage.setItem(STATE_KEY, JSON.stringify(state));
+}
+
+let state = loadState();
+
+function getSkillState(id) {
+  return state[id] || {};
+}
+
+function toggleAssertion(skillId, assertionIdx, type) {
+  if (!state[skillId]) state[skillId] = {};
+  const cur = state[skillId][assertionIdx];
+  if (cur === type) {
+    delete state[skillId][assertionIdx];
+  } else {
+    state[skillId][assertionIdx] = type;
+  }
+  saveState(state);
+  renderCard(skillId);
+  updateStats();
+}
+
+function resetSkill(skillId) {
+  state[skillId] = {};
+  saveState(state);
+  renderCard(skillId);
+  updateStats();
+}
+
+function updateStats() {
+  let pass = 0, total = 0;
+  EVALS.forEach(ev => {
+    ev.assertions.forEach((_, i) => {
+      total++;
+      if ((state[ev.id] || {})[i] === 'pass') pass++;
+    });
+  });
+  const fail = Object.values(state).reduce((acc, s) => acc + Object.values(s).filter(v => v === 'fail').length, 0);
+  document.getElementById('stat-pass').textContent = pass;
+  document.getElementById('stat-fail').textContent = fail;
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-pct').textContent = total ? Math.round(pass/total*100) + '%' : '—';
+}
+
+function getSkillPassRate(ev) {
+  const s = state[ev.id] || {};
+  const marked = Object.keys(s).length;
+  if (marked === 0) return null;
+  const passed = Object.values(s).filter(v => v === 'pass').length;
+  return { passed, total: ev.assertions.length, pct: Math.round(passed/ev.assertions.length*100) };
+}
+
+function renderCard(skillId) {
+  const ev = EVALS.find(e => e.id === skillId);
+  const body = document.getElementById(`body-${skillId}`);
+  const sr = getSkillPassRate(ev);
+  const scoreEl = document.getElementById(`score-${skillId}`);
+  if (sr) {
+    scoreEl.innerHTML = `<span class="badge ${sr.pct === 100 ? 'badge-pass' : 'badge-warn'}">${sr.passed}/${sr.total} (${sr.pct}%)</span>`;
+  } else {
+    scoreEl.textContent = 'Not tested';
+  }
+
+  // Progress bar
+  const pb = document.getElementById(`pb-${skillId}`);
+  if (pb && sr) pb.style.width = sr.pct + '%';
+
+  // Re-render assertions
+  ev.assertions.forEach((text, i) => {
+    const cbEl = document.getElementById(`cb-${skillId}-${i}`);
+    if (!cbEl) return;
+    const val = (state[skillId] || {})[i];
+    cbEl.className = 'cb' + (val === 'pass' ? ' checked' : val === 'fail' ? ' failed' : '');
+    cbEl.innerHTML = val === 'pass'
+      ? '<svg width="12" height="12" viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" fill="none" stroke="white" stroke-width="2"/></svg>'
+      : val === 'fail'
+      ? '<svg width="12" height="12" viewBox="0 0 12 12"><line x1="2" y1="2" x2="10" y2="10" stroke="white" stroke-width="2"/><line x1="10" y1="2" x2="2" y2="10" stroke="white" stroke-width="2"/></svg>'
+      : '';
+  });
+}
+
+function toggleCard(skillId) {
+  const body = document.getElementById(`body-${skillId}`);
+  body.classList.toggle('open');
+}
+
+function filter(type) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  EVALS.forEach(ev => {
+    const card = document.getElementById(`card-${ev.id}`);
+    const sr = getSkillPassRate(ev);
+    let show = true;
+    if (type === 'untested') show = sr === null;
+    if (type === 'partial') show = sr !== null && sr.pct < 100;
+    if (type === 'pass') show = sr !== null && sr.pct === 100;
+    card.style.display = show ? '' : 'none';
+  });
+}
+
+function buildCards() {
+  const container = document.getElementById('cards');
+  container.innerHTML = '';
+  EVALS.forEach(ev => {
+    const card = document.createElement('div');
+    card.className = 'skill-card';
+    card.id = `card-${ev.id}`;
+
+    const sr = getSkillPassRate(ev);
+    const scoreHtml = sr
+      ? `<span class="badge ${sr.pct === 100 ? 'badge-pass' : 'badge-warn'}" id="score-${ev.id}">${sr.passed}/${sr.total} (${sr.pct}%)</span>`
+      : `<span id="score-${ev.id}" style="color:var(--muted);font-size:0.82rem">Not tested</span>`;
+
+    card.innerHTML = `
+      <div class="skill-header" onclick="toggleCard(${ev.id})">
+        <div class="skill-name">
+          <span>${ev.id}.</span>
+          <span class="skill-tag">${ev.skill}</span>
+          <span>${ev.name}</span>
+        </div>
+        <div class="skill-score">${scoreHtml}</div>
+      </div>
+      <div class="skill-body" id="body-${ev.id}">
+        <div class="progress-bar"><div class="progress-fill" id="pb-${ev.id}" style="width:${sr ? sr.pct : 0}%"></div></div>
+        <div class="prompt-label">Test Prompt — paste this into your agent:</div>
+        <div class="prompt-box">${ev.prompt}</div>
+        <div class="prompt-label">Assertions — check each one in the output:</div>
+        ${ev.assertions.map((a, i) => {
+          const val = (state[ev.id] || {})[i];
+          const cls = val === 'pass' ? ' checked' : val === 'fail' ? ' failed' : '';
+          const icon = val === 'pass'
+            ? '<svg width="12" height="12" viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" fill="none" stroke="white" stroke-width="2"/></svg>'
+            : val === 'fail'
+            ? '<svg width="12" height="12" viewBox="0 0 12 12"><line x1="2" y1="2" x2="10" y2="10" stroke="white" stroke-width="2"/><line x1="10" y1="2" x2="2" y2="10" stroke="white" stroke-width="2"/></svg>'
+            : '';
+          return `
+            <div class="assertion">
+              <div class="cb${cls}" id="cb-${ev.id}-${i}" onclick="toggleAssertion(${ev.id}, ${i}, this.classList.contains('checked') ? 'fail' : 'pass')" title="Click to toggle pass/fail">${icon}</div>
+              <div class="assertion-text">${a}</div>
+            </div>`;
+        }).join('')}
+        <div class="controls">
+          <button onclick="resetSkill(${ev.id}); event.stopPropagation()" class="reset">Reset</button>
+          <button onclick="document.getElementById('body-${ev.id}').classList.remove('open'); event.stopPropagation()">Collapse</button>
+        </div>
+      </div>`;
+    container.appendChild(card);
+  });
+  updateStats();
+}
+
+buildCards();
+</script>
+</body>
+</html>

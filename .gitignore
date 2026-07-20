@@ -1,0 +1,17 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.idea/
+*.swp
+
+# Test workspaces (ephemeral — never commit)
+*-workspace/
+
+# Node (only if you add a test runner locally)
+node_modules/
+
+# Never commit local credential files
+.cdsrc-private.json
+default-env.json

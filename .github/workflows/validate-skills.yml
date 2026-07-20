@@ -1,0 +1,106 @@
+name: Validate skills
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# NOTE: This workflow requires a GitHub Actions runner.
+# If your GitHub Enterprise has disabled hosted runners, either:
+#   A) Set up a self-hosted runner and change runs-on to: self-hosted
+#   B) Run the smoke test locally before every PR:
+#      bash ~/skillOverflow/tests/smoke-test.sh ~/skillOverflow
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest   # Works on GitHub hosted runners + self-hosted
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check every skill has a SKILL.md
+        run: |
+          failed=0
+          for dir in skills/*/; do
+            skill=$(basename "$dir")
+            if [ ! -f "$dir/SKILL.md" ]; then
+              echo "::error file=$dir::Missing SKILL.md in $skill"
+              failed=1
+            fi
+          done
+          exit $failed
+
+      - name: Check SKILL.md frontmatter (name + description required)
+        run: |
+          failed=0
+          for f in skills/*/SKILL.md; do
+            skill=$(dirname "$f" | xargs basename)
+            has_name=$(grep -c "^name:" "$f" 2>/dev/null || echo 0)
+            has_desc=$(grep -c "^description:" "$f" 2>/dev/null || echo 0)
+            if [ "$has_name" -eq 0 ] || [ "$has_desc" -eq 0 ]; then
+              echo "::error file=$f::$skill/SKILL.md missing 'name' or 'description'"
+              failed=1
+            else
+              echo "✓ $skill"
+            fi
+          done
+          exit $failed
+
+      - name: Check skills reference official SAP documentation
+        run: |
+          missing=()
+          for f in skills/*/SKILL.md; do
+            skill=$(dirname "$f" | xargs basename)
+            # Meta skills may reference internal docs — allow CONTRIBUTING.md as reference
+            if ! grep -qE "cap\.cloud\.sap|ui5\.sap\.com|help\.sap\.com|sap\.github\.io|CONTRIBUTING\.md" "$f" 2>/dev/null; then
+              missing+=("$skill")
+            fi
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::warning::No SAP doc reference found in: ${missing[*]}"
+          fi
+          echo "Documentation reference check complete"
+
+      - name: Check skills have anti-pattern guidance
+        run: |
+          missing=()
+          for f in skills/*/SKILL.md; do
+            skill=$(dirname "$f" | xargs basename)
+            if ! grep -qi "avoid\|❌\|mistake" "$f" 2>/dev/null; then
+              missing+=("$skill")
+            fi
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::warning::No anti-pattern section in: ${missing[*]}"
+          fi
+          echo "Anti-pattern check complete"
+
+      - name: Report skill count by category
+        run: |
+          echo "=== Skill counts by category ==="
+          for f in skills/*/SKILL.md; do
+            awk '/^  category:[ \t]*/ { sub(/^  category:[ \t]*/, ""); print; exit }' "$f"
+          done | sort | uniq -c | sort -rn | while read -r count cat; do
+            echo "  $cat: $count skills"
+          done
+          total=$(find skills -name "SKILL.md" | wc -l | tr -d ' ')
+          echo "  ─────────────"
+          echo "  Total: $total skills"
+
+      - name: Check README skills badge matches actual count
+        run: |
+          total=$(find skills -name "SKILL.md" | wc -l | tr -d ' ')
+          badge=$(grep -oE 'badge/skills-[0-9]+-' README.md | grep -oE '[0-9]+' | head -1)
+          if [ "$badge" != "$total" ]; then
+            echo "::error file=README.md::Skills badge says '$badge' but there are $total skills. Update the README badge."
+            exit 1
+          fi
+          echo "✓ README badge ($badge) matches actual skill count ($total)"
+
+  setup-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run setup.sh integration test (install / update / status / uninstall)
+        run: bash tests/setup-test.sh
