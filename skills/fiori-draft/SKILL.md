@@ -163,14 +163,15 @@ service OrderService {
 Since CDS 10, direct access to active entities **bypasses draft choreography by default**. Non-Fiori clients (e.g. AI agents, REST clients) can now work with active data directly:
 
 ```js
-// CDS 10: These access ACTIVE entity directly (no draft processing)
-GET  /odata/v4/Orders(123)        // ✓ reads active directly
-PATCH /odata/v4/Orders(123)        // ✓ updates active directly  
-DELETE /odata/v4/Orders(123)      // ✓ deletes active directly
+// CDS 10: illustrative OData V4 request shapes, not literal calls to run
+// These access the ACTIVE entity directly (no draft processing)
+GET    /odata/v4/Orders(:id)      // ✓ reads active directly
+PATCH  /odata/v4/Orders(:id)      // ✓ updates active directly
+DELETE /odata/v4/Orders(:id)      // ✓ deletes active directly
 
 // These still go through draft choreography:
-GET  /odata/v4/Orders(123)/DraftAdministrativeData
-PATCH /odata/v4/Orders(123)/DraftAdministrativeData/InProcessByUserDescription
+GET    /odata/v4/Orders(:id)/DraftAdministrativeData
+PATCH  /odata/v4/Orders(:id)/DraftAdministrativeData/InProcessByUserDescription
 ```
 
 **Impact on handlers**: Validation must now account for both paths:

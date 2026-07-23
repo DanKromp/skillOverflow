@@ -198,6 +198,6 @@ Use a `.env` file (never commit) with real AI Core credentials for local testing
 - ❌ Storing embeddings as JSON strings instead of using HANA `Vector` type
 - ❌ Re-embedding the same documents on every request — precompute and cache
 - ❌ Not limiting context size — long prompts = slow responses + high cost
-- ❌ Exposing LLM errors verbatim to end users (may leak system prompts)
+- ❌ Exposing LLM errors verbatim to end users — raw model output or stack traces can reveal internal prompt instructions or configuration details
 - ❌ Forgetting to bind the `aicore` service instance in `mta.yaml` before deploy
 - ❌ Using synchronous calls for long-running LLM tasks — use background jobs or streaming
