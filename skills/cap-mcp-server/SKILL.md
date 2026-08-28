@@ -6,8 +6,7 @@ description: >
   agents (Claude Code, OpenCode, GitHub Copilot, Cursor). Covers installation,
   configuration, available tools, and combining MCP servers with skills.
 metadata:
-  category: cap
-  version: "1.0.0"
+  version: "1.1.0"
   keywords: [MCP, Model Context Protocol, CAP MCP server, search_model, search_docs, Claude Code, Copilot, MCP tools]
   related:
     cap-llm-plugin: AI capabilities that benefit from MCP context
@@ -168,6 +167,31 @@ Agent: [calls search_model to understand Orders entity structure]
 ## SAP API policy for MCP Servers
 
 As of May 2026 SAP API Policy FAQ v1.1, the three SAP-managed MCP servers (CAP, UI5, Fiori Elements) are **explicitly endorsed** for agentic AI access. No special licensing is required beyond your existing BTP agreement.
+
+## `@cap-js/mcp` — Expose your CAP service as an MCP endpoint
+
+This is **separate** from `@sap/cds-mcp`:
+
+| Package | Purpose |
+|---|---|
+| `@sap/cds-mcp` | **Dev tool** — gives AI agents access to CAP docs and your project model |
+| `@cap-js/mcp` | **Protocol adapter** — exposes your CAP services to AI agents as MCP tools |
+
+```bash
+npm install @cap-js/mcp
+```
+
+```cds
+// Annotate services to expose them via MCP protocol
+annotate CatalogService with @mcp;
+```
+
+During `cds watch`, the adapter auto-wires Claude Code and OpenCode client configurations. Three tools are auto-generated per service:
+- `describe` — entity and element information
+- `query` — data reads via CQL
+- `call_action` — custom actions/functions
+
+All CAP features (auth, authorization, constraints) work automatically.
 
 ## Common mistakes to avoid
 

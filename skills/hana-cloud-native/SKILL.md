@@ -8,8 +8,7 @@ description: >
   .hdiconfig / .hdinamespace, hdi-deploy, or exposing native HANA objects to a
   CAP service via .hdbsynonym.
 metadata:
-  category: hana
-  version: "1.0.0"
+  version: "1.1.0"
   keywords: [SAP HANA Cloud, HDI, HDI container, hdbtable, hdbcalculationview, hdbprocedure, SQLScript, calculation view, column store, hdbsynonym, hdbrole, hdbgrants, hdi-deploy, hdiconfig, REAL_VECTOR, native HANA]
   related:
     btp-deployment: HDI container service binding in mta.yaml
@@ -142,6 +141,17 @@ COLUMN TABLE "Embeddings" (
   "TEXT"   NVARCHAR(5000),
   "VECTOR" REAL_VECTOR(1536)
 )
+```
+
+HANA Cloud also provides the native [`VECTOR_EMBEDDING`](https://help.sap.com/docs/hana-cloud-database/sap-hana-cloud-sap-hana-database-sql-reference-guide/vector-embedding-function-vector) function, which generates embeddings from text directly in the database (no external embedding service needed for supported models):
+
+```sql
+-- Compute embedding and find similar rows in one query
+SELECT TOP 5
+  "ID", "TEXT",
+  COSINE_SIMILARITY("VECTOR", VECTOR_EMBEDDING('search query text', 'QUERY', 'SAP_GXY.20250407')) AS score
+FROM "Embeddings"
+ORDER BY score DESC
 ```
 
 ## Common mistakes to avoid

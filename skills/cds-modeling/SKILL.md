@@ -6,8 +6,7 @@ description: >
   schema.cds / db/*.cds work in a SAP CAP project. Covers CDL syntax, reuse types
   from @sap/cds/common, naming conventions, and model-design best practices.
 metadata:
-  category: cap
-  version: "1.0.0"
+  version: "1.1.0"
   keywords: [CDS, CDL, entity, schema, cuid, managed, temporal, localized, aspect, association, composition, projection, db/schema.cds, data model]
   related:
     service-handlers: implement service logic on top of CDS entities
@@ -164,6 +163,27 @@ Keep annotations in a separate `annotations.cds` file, not inline in the entity 
 | Services | PascalCase + `Service` | `CatalogService`, `AdminService` |
 | Actions/Functions | camelCase verb | `submitOrder`, `calculateTax` |
 | Namespaces | reverse-DNS | `com.acme.procurement` |
+
+## Declarative Constraints (`@assert`, GA since April 2026)
+
+Validate field values directly in the CDS model without custom handler code:
+
+```cds
+entity Products : cuid, managed {
+  title  : String(111)  not null;
+  price  : Decimal(9,2) @assert: (
+    case
+      when price is null then 'PRICE_MUST_BE_PROVIDED'
+      when price < 0     then 'PRICE_MUST_BE_POSITIVE'
+    end
+  );
+  stock  : Integer @assert: (stock >= 0 ? null : 'STOCK_CANNOT_BE_NEGATIVE');
+}
+```
+
+CAP evaluates constraints on CREATE and UPDATE and returns the key (e.g. `PRICE_MUST_BE_POSITIVE`) as the error code — define it as an i18n message key for localized messages.
+
+---
 
 ## Common mistakes to avoid
 

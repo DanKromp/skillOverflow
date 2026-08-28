@@ -6,8 +6,7 @@ description: >
   custom state machines, action-based status changes, or validating entry/exit
   conditions for entity states without writing boilerplate handler code.
 metadata:
-  category: cap
-  version: "1.0.0"
+  version: "1.1.0"
   keywords: ["@flow", status transition, state machine, workflow, status, allowed transitions, Gamma status, cds 9.5]
   related:
     cds-modeling: CDS entity with status field
@@ -18,7 +17,7 @@ metadata:
 # Status Transitions — CAP Best Practices
 
 > **Primary reference**: https://cap.cloud.sap/docs/releases/nov25  
-> **Status-Transition Flows**: https://cap.cloud.sap/docs/guides/state-based-workflows  
+> **Status-Transition Flows**: https://cap.cloud.sap/docs/guides/services/status-flows  
 > **Note**: Status-Transition Flows are **Gamma** status as of CAP December 2025 — production ready in cds 9.5+
 
 ## Option A: @flow annotations (Gamma status, cds 9.5+ — zero boilerplate)
@@ -190,3 +189,21 @@ annotate Travels with @UI.LineItem: [
 - ❌ Mixing `@flow` and manual action handlers for the same entity — use one approach
 - ❌ Using @flow on cds < 9.5 — Gamma status requires cds 9.5+
 - ❌ Not logging status transitions — add audit via `@cap-js/change-tracking` on the `status` field
+
+## CAP Java — additional setup
+
+In CAP Node.js, `@flow` support is built-in. For CAP Java, add the Maven dependency:
+
+```xml
+<!-- srv/pom.xml -->
+<dependency>
+  <groupId>com.sap.cds</groupId>
+  <artifactId>cds-feature-flow</artifactId>
+  <scope>runtime</scope>
+</dependency>
+```
+
+## Current limitations
+
+1. **Draft-enabled entities**: all actions are disabled when the entity is in draft state — status transitions can only be performed on active entities.
+2. **CRUD/DRAFT operations** cannot be restricted by status-transition flows — only bound actions can be flow-controlled.

@@ -5,8 +5,7 @@ description: >
   cds import edmx, BTP Connectivity, Destination Service, mashup, req.query delegation,
   REST service, remote service proxy, service binding, hybrid testing.
 metadata:
-  category: cap
-  version: "1.0.0"
+  version: "1.1.0"
   keywords: [remote service, cds.connect.to, cds import, S/4HANA, OData, external API, mashup, delegation, BTP Connectivity, destination]
   related:
     btp-destinations: configure BTP destinations for remote services
@@ -192,3 +191,22 @@ const created = await api.post('/v1/resource', { name: 'New Item' })
 - ❌ Hardcoding API keys in `package.json` — use environment variables or destinations
 - ❌ Forgetting to add `connectivity` service for on-premise systems (Cloud Connector)
 - ❌ Not handling remote service errors (see `error-handling` skill)
+
+## Publishing your service as an API package (`cds export` GA, CDS 10+)
+
+Instead of exporting to OData EDMX and having consumers `cds import` it, use `cds export` to create a ready-to-use CAP API client package with **lossless** CDS models:
+
+```bash
+# In the provider app
+cds export srv/data-service.cds
+
+# Publish to npm registry
+npm publish ./apis/data-service
+```
+
+```bash
+# In the consuming app
+npm add @your-org/data-service
+```
+
+This allows consumers to import your service definitions natively instead of via EDMX conversion.

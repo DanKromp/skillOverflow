@@ -6,8 +6,7 @@ description: >
   jest setup, mocking services or databases, testing actions/functions,
   or test data management in SAP CAP Node.js projects.
 metadata:
-  category: cap
-  version: "1.0.0"
+  version: "1.1.0"
   keywords: [cds.test, Vitest, jest, integration test, unit test, mock, authentication test, "@cap-js/cds-test", supertest, test data, CSV]
   related:
     service-handlers: test service handler logic
@@ -24,6 +23,8 @@ metadata:
 ## Recommended test runner: Vitest (CAP April 2026+)
 
 `cds.test` now fully supports Vitest as a primary choice, while still maintaining compatibility with other test runners like Jest, Mocha, or Node's built-in test runner. Vitest is fully ESM compatible and recommended because Chai v6 (ESM) can no longer be fully provided in Jest runs — `cds.test` only provides a partial Chai emulation in Jest.
+
+> **CDS 10+**: New CAP projects are **ESM-based by default** (`"type": "module"` in `package.json`). Use `import` syntax in test files. To create a CommonJS project, remove `"type": "module"` from `package.json`.
 
 ```bash
 npm install --save-dev @cap-js/cds-test vitest

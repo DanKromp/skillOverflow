@@ -6,8 +6,7 @@ description: >
   Fiori draft messages (CAP Aug 2025 GA), lean draft, or draft-enabled entity
   queries in SAP CAP Node.js or Java projects.
 metadata:
-  category: cap
-  version: "1.0.0"
+  version: "1.1.0"
   keywords: ["@odata.draft.enabled", draft, IsActiveEntity, draftActivate, draftEdit, draftDiscard, draft validation, draft messages, lean draft, _drafts table]
   related:
     fiori-annotations: UI annotations for draft-enabled entities
@@ -188,6 +187,14 @@ this.on('draft', Orders, ...)          // Still: draft-specific lifecycle
 // srv/cat-service.js
 cds.fiori.bypass_draft = false
 ```
+
+**`draft_new_action`** (optional): move draft creation to a named action so that plain `POST` creates active entities:
+```json
+{
+  "cds": { "fiori": { "draft_new_action": true } }
+}
+```
+With this, `POST /Books { ... }` creates an **active** entity; use `POST /Books/draftNew` to create a draft.
 
 ---
 

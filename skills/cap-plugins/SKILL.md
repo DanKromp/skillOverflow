@@ -7,8 +7,7 @@ description: >
   @cap-js/ai, WebSocket, OData V2 adapter, or the ORD (Open Resource Discovery) plugin.
   Covers setup, annotations, and configuration.
 metadata:
-  category: cap
-  version: "1.0.0"
+  version: "1.1.0"
   keywords: ["@cap-js/change-tracking", "@cap-js/audit-logging", "@cap-js/attachments", "@cap-js/notifications", "@cap-js/data-inspector", "@cap-js/data-privacy", "@cap-js/ai", CAP plugin, cds plugin, built-in plugin]
   related:
     cds-modeling: annotate entities for plugin activation
@@ -56,6 +55,8 @@ service AdminService {
 ```
 
 **Multitenancy**: Supported since April 2025 with MTX-S sidecar.
+
+> **⚠️ Version 2 (April 2026)**: `@cap-js/change-tracking` v2 uses **native database triggers** (SQLite, HANA, PostgreSQL) instead of service-level tracking. This brings up to **50× faster** performance for bulk operations. It introduces **breaking schema changes** — the `ChangeLog` table was removed and merged into `Changes`. A [database migration](https://github.com/cap-js/change-tracking/blob/main/MIGRATION.md) is required when upgrading from v1. The `@changelog` annotation syntax is unchanged.
 
 ---
 
@@ -262,13 +263,86 @@ Automatically exposes DPI endpoints for data subject requests and deletion workf
 
 ## AI Plugin (`@cap-js/ai`)
 
-Automatic field recommendations and MCP (Model Context Protocol) exposure.
+Automatic UI field recommendations powered by SAP RPT-1, plus SAP AI Core integration using the Calesi pattern.
 
 ```bash
 npm install @cap-js/ai
 ```
 
-Exposes CAP models and services to AI agents via MCP protocol for code generation and service discovery.
+Fields annotated with `@Common.ValueList` automatically receive AI-powered recommendations in Fiori draft-enabled UIs — no custom handler needed:
+
+```cds
+annotate Books with {
+  genre @Common.ValueList: {
+    CollectionPath: 'Genres',
+    Parameters: [{ $Type: 'Common.ValueListParameterInOut',
+      ValueListProperty: 'code', LocalDataProperty: genre_code }]
+  }
+}
+```
+
+The plugin also embeds SAP AI Core as a standard CAP service with automatic service binding resolution, managed resource groups, and tenant-aware access.
+
+---
+
+## MCP Protocol Adapter (`@cap-js/mcp`)
+
+Exposes existing CAP services to AI agents and LLM-powered tools as an MCP (Model Context Protocol) endpoint — just another protocol alongside OData, REST, and HCQL.
+
+```bash
+npm install @cap-js/mcp
+```
+
+```cds
+// Annotate services you want to expose via MCP
+annotate CatalogService with @mcp;
+```
+
+The adapter auto-generates three MCP tools:
+- `describe` — returns entity/element information
+- `query` — reads data via CQL translation
+- `call_action` — invokes custom actions/functions
+
+All standard CAP features (auth, authorization, constraints) work automatically. During `cds watch`, the adapter auto-wires client configurations for Claude Code and OpenCode.
+
+> **Note**: `@cap-js/mcp` is the **protocol adapter** (exposes CAP services to AI agents). `@sap/cds-mcp` is the separate **development tool** (gives AI agents access to CAP docs and your project model).
+
+---
+
+## Print Service (`@cap-js/print`)
+
+Provides print service features through integration with [SAP Print Service](https://api.sap.com/api/PRINTAPI/overview).
+
+```bash
+npm install @cap-js/print
+```
+
+---
+
+## SAP Document Management Service (`@cap-js/sdm`)
+
+Stores attachments in an [SAP Document Management Service](https://help.sap.com/docs/document-management-service) repository instead of the database.
+
+```bash
+npm install @cap-js/sdm
+```
+
+Uses the same `Attachments` aspect as `@cap-js/attachments`.
+
+---
+
+## SAP Cloud Application Event Hub (`@cap-js/event-broker`)
+
+Consumes events from [SAP Cloud Application Event Hub](https://discovery-center.cloud.sap/serviceCatalog/sap-cloud-application-event-hub) — for example events emitted by SAP S/4HANA Cloud.
+
+```bash
+npm install @cap-js/event-broker
+```
+
+```js
+const S4Bupa = await cds.connect.to('API_BUSINESS_PARTNER')
+S4Bupa.on('BusinessPartner.Changed', msg => { /* ... */ })
+```
 
 ---
 

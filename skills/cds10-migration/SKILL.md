@@ -6,8 +6,7 @@ description: >
   bypass drafts by default, ieee754compatible defaults, Vitest/ESM migration,
   native SQLite/Fetch defaults, or preparing for the CDS 10 major version upgrade.
 metadata:
-  category: cap
-  version: "1.0.0"
+  version: "1.1.0"
   keywords: [CDS 10, cds10, migration, upgrade, breaking change, deprecated, Node.js 22, Node.js 24, bypass draft, ieee754, service results, cds upgrade, Vitest, ESM]
   related:
     cds9-migration: migrating from CDS 8 or earlier — do that first before targeting CDS 10
@@ -63,6 +62,7 @@ The `cds upgrade` tool (Alpha in CDS 10) scans your project for breaking changes
 | Node.js v20 | **Not supported** (EOL April 2026) |
 | Node.js v22 | **Minimum required** |
 | Node.js v24 | Recommended (Active LTS) |
+| Node.js v26 | Already tested, usable in dev |
 
 ```bash
 node --version   # must be >= 22
@@ -192,9 +192,21 @@ These flags have been **removed** in CDS 10:
 | Requirement | CDS 9 | CDS 10 |
 |---|---|---|
 | **JDK** | 17, 21 | **21 minimum**, 25 recommended |
-| **Spring Boot** | 3.2, 4.0 | **4.1 recommended** |
+| **Spring Boot** | 3.2, 4.0 | **4.1 minimum** |
 | **Spring Security** | 6.x | **7.0+** |
 | **Maven** | 3.8.8+ | **3.9.14+** |
+
+### Automatic migration with OpenRewrite
+
+CAP Java 5 provides OpenRewrite recipes that automate the bulk of required code changes:
+
+```sh
+mvn org.openrewrite.maven:rewrite-maven-plugin:run \
+  -Drewrite.recipeArtifactCoordinates=com.sap.cds:cds-services-recipes:5.0.0 \
+  -Drewrite.activeRecipes=com.sap.cds.services.migrations.Cap_5.0
+```
+
+This handles most deprecated API replacements and property migrations automatically.
 
 ```xml
 <properties>
@@ -222,6 +234,23 @@ These flags have been **removed** in CDS 10:
   </dependency>
 </dependencies>
 ```
+
+---
+
+## Going Native — third-party dependencies removed
+
+In CDS 10 these replacements are **defaults** (no longer opt-in feature flags):
+
+| Removed dependency | Replaced by |
+|---|---|
+| `axios` | Node-native Fetch API |
+| `better-sqlite3` | Node-native `node:sqlite` |
+| `generic-pool` | Built-in connection pool |
+| `@sap-cloud-sdk/http-client` | Native Fetch (in dev; Cloud SDK still needed for production OAuth) |
+
+Total footprint reduction: ~112 packages, ~23 MB. No code changes needed.
+
+> In **production** or **hybrid** scenarios that need BTP Destination OAuth: `@sap-cloud-sdk/http-client` is still required — add it explicitly with `npm add @sap-cloud-sdk/http-client`.
 
 ---
 

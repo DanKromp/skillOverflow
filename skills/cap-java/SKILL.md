@@ -7,8 +7,7 @@ description: >
   CQL Select Insert Update Delete, CAP Java SDK cds4j, cds-framework-spring-boot,
   pom.xml Maven dependency, Java event handler implementation.
 metadata:
-  category: cap
-  version: "1.0.0"
+  version: "1.1.0"
   keywords: [CAP Java, Spring Boot, EventHandler, CqnService, "@Before", "@On", "@After", "@ServiceName", CdsReadEventContext, PersistenceService, cds4j, Maven, Java service handler]
   related:
     cds-modeling: CDS entities and services that Java handlers operate on
@@ -284,3 +283,65 @@ cds:
 
 - ❌ Hardcoding entity names as strings: `entity = "OrderService.Orders"`
 - ✅ Use generated constants: `entity = Orders_.CDS_NAME` — type-safe, refactor-proof
+
+---
+
+## Migration from CAP Java 4 to 5 — OpenRewrite
+
+CAP Java 5 provides [OpenRewrite](https://docs.openrewrite.org/) recipes to automate the bulk of required code changes:
+
+```sh
+mvn org.openrewrite.maven:rewrite-maven-plugin:run \
+  -Drewrite.recipeArtifactCoordinates=com.sap.cds:cds-services-recipes:5.0.0 \
+  -Drewrite.activeRecipes=com.sap.cds.services.migrations.Cap_5.0
+```
+
+---
+
+## Built-in OData processing (CAP Java 5+)
+
+CAP Java 5 replaced Apache Olingo (which was retired in 2025) with built-in OData processing. The internal modules `repackaged/odata-v4-lib` and `repackaged/odata-v2-lib` have been removed. If your code directly referenced Olingo classes, rewrite it using CAP Java native APIs.
+
+---
+
+## Harmonized Search (CAP Java 5+)
+
+Search now uses the SAP HANA search syntax by default (harmonized with CAP Node.js and RAP):
+
+| Operator | SAP HANA syntax | OData syntax |
+|---|---|---|
+| AND | space | `AND` |
+| OR | `OR` | `OR` |
+| NOT | `-` | `NOT` |
+
+Fuzzy search is enabled by default on SAP HANA. To switch to OData search syntax:
+```yaml
+# application.yaml
+cds:
+  sql:
+    search:
+      syntax: ODATA
+```
+
+---
+
+## Faster Typed Data Access — `generateClasses`
+
+Generate implementation classes (instead of dynamic proxies) for accessor interfaces — up to **10× faster** typed access:
+
+```xml
+<!-- srv/pom.xml — CDS Maven Plugin generate goal -->
+<plugin>
+  <groupId>com.sap.cds</groupId>
+  <artifactId>cds-maven-plugin</artifactId>
+  <executions>
+    <execution>
+      <id>cds.generate</id>
+      <goals><goal>generate</goal></goals>
+      <configuration>
+        <generateClasses>true</generateClasses>
+      </configuration>
+    </execution>
+  </executions>
+</plugin>
+```

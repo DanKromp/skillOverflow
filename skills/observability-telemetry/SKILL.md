@@ -5,8 +5,7 @@ description: >
   cds.log, @cap-js/telemetry, OpenTelemetry, SAP Cloud Logging, Dynatrace,
   W3C trace context, outbox metrics, or debugging CAP applications in production.
 metadata:
-  category: cap
-  version: "1.0.0"
+  version: "1.1.0"
   keywords: [cds.log, "@cap-js/telemetry", OpenTelemetry, Cloud Logging, tracing, metrics, observability, logging, monitoring]
   related:
     btp-deployment: configure telemetry in BTP deployment
@@ -51,6 +50,8 @@ Configure log level per module:
 ```
 
 ## @cap-js/telemetry plugin (OpenTelemetry)
+
+> **Version 2 (June 2026+)**: `@cap-js/telemetry` v2 supports **OpenTelemetry SDK 2.0** and adds `@opentelemetry/instrumentation-undici` for tracing outbound HTTP calls via the native Fetch API. All `@opentelemetry/*` dependencies are bumped to 2.x. Upgrade with `npm install @cap-js/telemetry@latest`.
 
 ```bash
 npm install @cap-js/telemetry

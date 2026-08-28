@@ -6,8 +6,7 @@ description: >
   vector embeddings, chat completions, orchestration, SAP AI Core, or
   GenAI Hub integration from within a CAP service.
 metadata:
-  category: cap
-  version: "1.0.0"
+  version: "1.1.0"
   keywords: [SAP AI SDK, AI Core, RAG, embeddings, HANA Vector Engine, LLM, generative AI, orchestration, chat completion, vector search]
   related:
     cap-mcp-server: MCP server for AI agent integration with CAP
@@ -17,8 +16,30 @@ metadata:
 
 # CAP LLM Plugin — AI Integration Best Practices
 
-> **Primary reference**: https://cap.cloud.sap/docs/guides/ai/
+> **Primary reference**: https://cap.cloud.sap/docs/plugins/#ai
 > **SAP AI SDK**: https://sap.github.io/ai-sdk/
+
+## `@cap-js/ai` — Built-in AI Plugin (recommended for field recommendations)
+
+For UI field recommendations and standard AI Core integration, use the first-party plugin:
+
+```bash
+npm install @cap-js/ai
+```
+
+Fields with `@Common.ValueList` or `@cds.odata.valuelist` annotations automatically get AI-powered recommendations in Fiori draft-enabled UIs — no custom handler needed:
+
+```cds
+annotate Books with {
+  genre @Common.ValueList: {
+    CollectionPath: 'Genres',
+    Parameters: [{ $Type: 'Common.ValueListParameterInOut',
+      ValueListProperty: 'code', LocalDataProperty: genre_code }]
+  }
+}
+```
+
+For custom LLM integration (RAG, chat completions, orchestration), use the SAP AI SDK described below.
 
 ## Setup: SAP AI SDK for CAP (recommended, 2025+)
 
@@ -69,6 +90,8 @@ module.exports = class AssistantService extends cds.ApplicationService {
 ```
 
 ## RAG: vector embeddings with HANA Cloud Vector Engine
+
+> **Note (April 2026+)**: The `Vector` type is now also supported on **H2, SQLite, and PostgreSQL** for local development — not just HANA Cloud. Use SQLite locally, HANA in production without model changes.
 
 ```cds
 // Schema for document chunks with vector embeddings
